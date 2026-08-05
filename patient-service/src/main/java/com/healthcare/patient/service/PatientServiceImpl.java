@@ -1,29 +1,36 @@
 package com.healthcare.patient.service;
+
 import com.healthcare.patient.dto.PatientRequest;
 import com.healthcare.patient.dto.PatientResponse;
 import com.healthcare.patient.entity.Patient;
 import com.healthcare.patient.entity.PatientStatus;
 import com.healthcare.patient.exception.ResourceNotFoundException;
 import com.healthcare.patient.repository.PatientRepository;
+import com.healthcare.patient.service.PatientService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class PatientServiceImpl implements PatientService {
 
     private final PatientRepository patientRepository;
 
     @Override
     @Transactional
-    public PatientResponse createPatient(
-            PatientRequest request) {
+    public PatientResponse createPatient(PatientRequest request) {
+
+        log.info("Creating new patient");
 
         if (request.email() != null
                 && !request.email().isBlank()
                 && patientRepository.existsByEmail(
                 request.email().trim())) {
+
+            log.warn("Patient creation failed - patient already exists");
 
             throw new IllegalStateException(
                     "Patient already exists with email: "
@@ -46,21 +53,42 @@ public class PatientServiceImpl implements PatientService {
         Patient savedPatient =
                 patientRepository.save(patient);
 
+        log.info(
+                "Patient created successfully, patientId={}",
+                savedPatient.getPatientId()
+        );
+
         return mapToResponse(savedPatient);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public PatientResponse getPatientById(
-            Long patientId) {
+    public PatientResponse getPatientById(Long patientId) {
+
+        log.info(
+                "Fetching patient, patientId={}",
+                patientId
+        );
 
         Patient patient =
                 patientRepository.findById(patientId)
-                        .orElseThrow(() ->
-                                new ResourceNotFoundException(
-                                        "Patient not found with id: "
-                                                + patientId
-                                ));
+                        .orElseThrow(() -> {
+
+                            log.warn(
+                                    "Patient not found, patientId={}",
+                                    patientId
+                            );
+
+                            return new ResourceNotFoundException(
+                                    "Patient not found with id: "
+                                            + patientId
+                            );
+                        });
+
+        log.info(
+                "Patient fetched successfully, patientId={}",
+                patientId
+        );
 
         return mapToResponse(patient);
     }
@@ -71,16 +99,33 @@ public class PatientServiceImpl implements PatientService {
             Long patientId,
             PatientRequest request) {
 
+        log.info(
+                "Updating patient, patientId={}",
+                patientId
+        );
+
         Patient patient =
                 patientRepository.findById(patientId)
-                        .orElseThrow(() ->
-                                new ResourceNotFoundException(
-                                        "Patient not found with id: "
-                                                + patientId
-                                ));
+                        .orElseThrow(() -> {
+
+                            log.warn(
+                                    "Patient update failed - patient not found, patientId={}",
+                                    patientId
+                            );
+
+                            return new ResourceNotFoundException(
+                                    "Patient not found with id: "
+                                            + patientId
+                            );
+                        });
 
         if (patient.getStatus()
                 == PatientStatus.INACTIVE) {
+
+            log.warn(
+                    "Patient update rejected - patient is inactive, patientId={}",
+                    patientId
+            );
 
             throw new IllegalStateException(
                     "Inactive patient cannot be updated"
@@ -106,24 +151,45 @@ public class PatientServiceImpl implements PatientService {
         Patient updatedPatient =
                 patientRepository.save(patient);
 
+        log.info(
+                "Patient updated successfully, patientId={}",
+                patientId
+        );
+
         return mapToResponse(updatedPatient);
     }
 
     @Override
     @Transactional
-    public void deactivatePatient(
-            Long patientId) {
+    public void deactivatePatient(Long patientId) {
+
+        log.info(
+                "Deactivating patient, patientId={}",
+                patientId
+        );
 
         Patient patient =
                 patientRepository.findById(patientId)
-                        .orElseThrow(() ->
-                                new ResourceNotFoundException(
-                                        "Patient not found with id: "
-                                                + patientId
-                                ));
+                        .orElseThrow(() -> {
+
+                            log.warn(
+                                    "Patient deactivation failed - patient not found, patientId={}",
+                                    patientId
+                            );
+
+                            return new ResourceNotFoundException(
+                                    "Patient not found with id: "
+                                            + patientId
+                            );
+                        });
 
         if (patient.getStatus()
                 == PatientStatus.INACTIVE) {
+
+            log.info(
+                    "Patient already inactive, patientId={}",
+                    patientId
+            );
 
             return;
         }
@@ -133,6 +199,11 @@ public class PatientServiceImpl implements PatientService {
         );
 
         patientRepository.save(patient);
+
+        log.info(
+                "Patient deactivated successfully, patientId={}",
+                patientId
+        );
     }
 
     private PatientResponse mapToResponse(
