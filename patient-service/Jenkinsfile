@@ -1,0 +1,85 @@
+pipeline {
+
+    agent any
+
+    tools {
+        maven 'Maven'
+    }
+
+
+    stages {
+
+
+        stage('Checkout') {
+            steps {
+                git branch: 'main',
+                url: 'https://github.com/rakesh772000/healthcare-medication.git'
+            }
+        }
+
+
+        stage('Build') {
+            steps {
+                dir('patient-service') {
+                    sh 'mvn clean package -DskipTests'
+                }
+            }
+        }
+
+
+        stage('Test') {
+            steps {
+                dir('patient-service') {
+                    sh 'mvn test'
+                }
+            }
+        }
+
+
+        stage('Docker Build') {
+
+            steps {
+
+                dir('patient-service') {
+
+                    sh '''
+                    docker build -t patient-service:latest .
+                    '''
+
+                }
+            }
+        }
+
+
+        stage('Deploy') {
+
+            steps {
+
+                dir('patient-service') {
+
+                    sh '''
+                    docker compose down
+                    docker compose up -d
+                    '''
+
+                }
+
+            }
+
+        }
+
+    }
+
+
+    post {
+
+        success {
+            echo 'Deployment successful'
+        }
+
+        failure {
+            echo 'Deployment failed'
+        }
+
+    }
+}

@@ -6,7 +6,6 @@ spring:
     url: ${PATIENT_DB_URL}
     username: ${PATIENT_DB_USERNAME}
     password: ${PATIENT_DB_PASSWORD}
-
     driver-class-name: com.mysql.cj.jdbc.Driver
 
   jpa:
@@ -22,6 +21,7 @@ spring:
 
   flyway:
     enabled: true
+    locations: classpath:db/migration
 
 server:
   port: ${SERVER_PORT:8081}
